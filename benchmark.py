@@ -1,7 +1,9 @@
 """Compare preselected thresholds on matched synthetic runs."""
 
+import argparse
 import csv
-from dataclasses import asdict, dataclass
+import sys
+from dataclasses import asdict, dataclass, fields
 from statistics import fmean
 
 from detection import SCENARIOS, alarms, evaluate, scores, simulate
@@ -62,3 +64,40 @@ def write_csv(output, config, thresholds):
     writer = csv.DictWriter(output, fieldnames=rows[0].keys(), lineterminator="\n")
     writer.writeheader()
     writer.writerows(rows)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Write one CSV row per scenario and threshold to stdout.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    descriptions = {
+        "seed": "first seed in the consecutive range",
+        "runs": "number of seeds per scenario",
+        "length": "samples per series",
+        "at": "zero-based step or spike index",
+        "noise": "Gaussian noise standard deviation",
+        "shift": "absolute step or spike size",
+        "window": "samples per trailing window",
+        "cooldown": "minimum samples between alarms",
+        "tolerance": "maximum accepted delay in samples",
+    }
+    for field in fields(Experiment):
+        parser.add_argument(
+            f"--{field.name}", type=field.type, default=field.default,
+            help=descriptions[field.name],
+        )
+    parser.add_argument(
+        "--thresholds", type=float, nargs="+", default=[0.6, 1.0, 1.5],
+        help="positive thresholds to evaluate",
+    )
+    options = vars(parser.parse_args())
+    levels = options.pop("thresholds")
+    try:
+        write_csv(sys.stdout, Experiment(**options), levels)
+    except ValueError as error:
+        parser.error(str(error))
+
+
+if __name__ == "__main__":
+    main()

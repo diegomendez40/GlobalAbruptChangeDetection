@@ -1,5 +1,7 @@
 import csv
 import io
+import subprocess
+import sys
 import unittest
 
 from benchmark import Experiment, compare, write_csv
@@ -30,3 +32,13 @@ class BenchmarkTests(unittest.TestCase):
         for levels in ([], [1, 1]):
             with self.assertRaises(ValueError):
                 list(compare(Experiment(), levels))
+
+class CommandTests(unittest.TestCase):
+    def test_invalid_threshold_exits_without_partial_csv(self):
+        result = subprocess.run(
+            [sys.executable, "benchmark.py", "--thresholds", "1", "nan"],
+            text=True, capture_output=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("threshold", result.stderr)
