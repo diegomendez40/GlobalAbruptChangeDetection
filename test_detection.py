@@ -1,7 +1,7 @@
 import random
 import unittest
 
-from detection import simulate
+from detection import scores, simulate
 
 
 class SignalTests(unittest.TestCase):
@@ -31,3 +31,16 @@ class SignalTests(unittest.TestCase):
             self.assertEqual((series.values, series.changes), (expected, changes))
         with self.assertRaises(ValueError):
             simulate(1, "other")
+
+class DetectorTests(unittest.TestCase):
+    def test_step_and_warmup(self):
+        self.assertEqual(list(scores([0, 0, 0, 2, 2, 2, 2], 2)),
+                         [(3, 1), (4, 2), (5, 1), (6, 0)])
+        self.assertEqual(list(scores([1, 2, 3], 2)), [])
+        with self.assertRaises(ValueError):
+            list(scores([1], 0))
+
+    def test_no_future_samples(self):
+        data = simulate(2).values
+        prefix = list(scores(iter(data[:120]), 8))
+        self.assertEqual(prefix, list(scores(data, 8))[:len(prefix)])

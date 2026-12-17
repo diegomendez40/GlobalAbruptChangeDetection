@@ -2,7 +2,9 @@
 
 import math
 import random
+from collections import deque
 from dataclasses import dataclass
+from statistics import fmean
 
 
 @dataclass(frozen=True)
@@ -35,3 +37,15 @@ def simulate(seed, scenario="rise", *, length=200, at=100, noise=0.5, shift=2.0)
     elif scenario == "spike":
         values[at] += shift
     return Series(tuple(values), changes)
+
+
+def scores(values, window):
+    """Yield (index, absolute difference of adjacent means) after warm-up."""
+    if not isinstance(window, int) or window < 1:
+        raise ValueError("window must be a positive integer")
+    history = deque(maxlen=2 * window)
+    for index, value in enumerate(values):
+        history.append(value)
+        if len(history) == history.maxlen:
+            samples = tuple(history)
+            yield index, abs(fmean(samples[window:]) - fmean(samples[:window]))
