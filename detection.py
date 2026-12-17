@@ -49,3 +49,18 @@ def scores(values, window):
         if len(history) == history.maxlen:
             samples = tuple(history)
             yield index, abs(fmean(samples[window:]) - fmean(samples[:window]))
+
+
+def alarms(scored, threshold, cooldown):
+    """Emit an alarm on threshold crossings, at least cooldown samples apart."""
+    if not math.isfinite(threshold) or threshold <= 0:
+        raise ValueError("threshold must be finite and positive")
+    if not isinstance(cooldown, int) or cooldown < 0:
+        raise ValueError("cooldown must be a nonnegative integer")
+    high = False
+    next_allowed = 0
+    for index, score in scored:
+        if not high and score >= threshold and index >= next_allowed:
+            yield index
+            next_allowed = index + cooldown
+        high = score >= threshold

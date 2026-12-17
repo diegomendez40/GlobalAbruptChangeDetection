@@ -1,7 +1,7 @@
 import random
 import unittest
 
-from detection import scores, simulate
+from detection import alarms, scores, simulate
 
 
 class SignalTests(unittest.TestCase):
@@ -44,3 +44,10 @@ class DetectorTests(unittest.TestCase):
         data = simulate(2).values
         prefix = list(scores(iter(data[:120]), 8))
         self.assertEqual(prefix, list(scores(data, 8))[:len(prefix)])
+
+    def test_crossings_and_cooldown(self):
+        stream = enumerate([0, 1, 2, 0, 2, 0, 1, 1, 1, 1, 1, 1])
+        self.assertEqual(list(alarms(stream, 1, 5)), [1, 6])
+        for threshold, cooldown in [(0, 1), (1, -1), (float("nan"), 1)]:
+            with self.assertRaises(ValueError):
+                list(alarms([], threshold, cooldown))
