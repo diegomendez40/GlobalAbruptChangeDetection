@@ -1,7 +1,7 @@
 import random
 import unittest
 
-from detection import alarms, scores, simulate
+from detection import Metrics, alarms, evaluate, scores, simulate
 
 
 class SignalTests(unittest.TestCase):
@@ -51,3 +51,15 @@ class DetectorTests(unittest.TestCase):
         for threshold, cooldown in [(0, 1), (1, -1), (float("nan"), 1)]:
             with self.assertRaises(ValueError):
                 list(alarms([], threshold, cooldown))
+
+class EvaluationTests(unittest.TestCase):
+    def test_early_duplicate_late_and_boundary_alarms(self):
+        result = evaluate([10, 20, 30, 40], [9, 10, 11, 23, 34], 3)
+        self.assertEqual(result, Metrics((0, 3), 2, 3))
+
+    def test_overlapping_windows_share_no_alarms(self):
+        self.assertEqual(evaluate([3, 4], [5], 2), Metrics((2,), 1, 0))
+        self.assertEqual(evaluate([], [3], 2), Metrics((), 0, 1))
+        self.assertEqual(evaluate([3], [], 2), Metrics((), 1, 0))
+        with self.assertRaises(ValueError):
+            evaluate([], [], -1)

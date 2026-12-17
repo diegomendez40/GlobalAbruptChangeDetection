@@ -64,3 +64,28 @@ def alarms(scored, threshold, cooldown):
             yield index
             next_allowed = index + cooldown
         high = score >= threshold
+
+
+@dataclass(frozen=True)
+class Metrics:
+    delays: tuple[int, ...]
+    missed: int
+    false_alarms: int
+
+
+def evaluate(changes, alerts, tolerance):
+    """Match each alarm to at most one change, earliest eligible event first."""
+    if not isinstance(tolerance, int) or tolerance < 0:
+        raise ValueError("tolerance must be a nonnegative integer")
+    pending = deque(sorted(changes))
+    delays = []
+    missed = false_alarms = 0
+    for alert in sorted(alerts):
+        while pending and pending[0] + tolerance < alert:
+            pending.popleft()
+            missed += 1
+        if pending and pending[0] <= alert:
+            delays.append(alert - pending.popleft())
+        else:
+            false_alarms += 1
+    return Metrics(tuple(delays), missed + len(pending), false_alarms)
