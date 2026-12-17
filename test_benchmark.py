@@ -1,0 +1,32 @@
+import csv
+import io
+import unittest
+
+from benchmark import Experiment, compare, write_csv
+
+
+class BenchmarkTests(unittest.TestCase):
+    def test_matched_runs_and_order_independence(self):
+        config = Experiment(seed=42, runs=3)
+        rows = list(compare(config, [1, 2]))
+        reversed_rows = list(compare(config, [2, 1]))
+        self.assertCountEqual(rows, reversed_rows)
+        self.assertEqual(len(rows), 8)
+        for row in rows:
+            expected = 3 if row["scenario"] in ("rise", "fall") else 0
+            self.assertEqual(row["detections"] + row["missed"], expected)
+
+    def test_csv_has_empty_delay_when_no_events_match(self):
+        output = io.StringIO()
+        write_csv(output, Experiment(runs=1), [100])
+        rows = list(csv.DictReader(io.StringIO(output.getvalue())))
+        self.assertEqual(len(rows), 4)
+        self.assertTrue(all(row["mean_delay"] == "" for row in rows))
+
+    def test_invalid_experiment(self):
+        for params in ({"runs": 0}, {"window": 101}, {"at": 199}):
+            with self.assertRaises(ValueError):
+                Experiment(**params)
+        for levels in ([], [1, 1]):
+            with self.assertRaises(ValueError):
+                list(compare(Experiment(), levels))
