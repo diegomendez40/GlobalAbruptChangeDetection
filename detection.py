@@ -11,8 +11,13 @@ class Series:
     changes: tuple[int, ...]
 
 
-def simulate(seed, *, length=200, at=100, noise=0.5, shift=2.0):
-    """Generate an independent Gaussian noise trace with a step at index at."""
+SCENARIOS = ("rise", "fall", "stable", "spike")
+
+
+def simulate(seed, scenario="rise", *, length=200, at=100, noise=0.5, shift=2.0):
+    """Use matched Gaussian noise across scenarios for any given seed."""
+    if scenario not in SCENARIOS:
+        raise ValueError(f"unknown scenario: {scenario}")
     if not 0 < at < length:
         raise ValueError("at must leave samples on both sides")
     if not math.isfinite(noise) or noise < 0:
@@ -20,8 +25,13 @@ def simulate(seed, *, length=200, at=100, noise=0.5, shift=2.0):
     if not math.isfinite(shift) or shift <= 0:
         raise ValueError("shift must be finite and positive")
     rng = random.Random(seed)
-    values = tuple(
-        rng.gauss(0, noise) + (shift if i >= at else 0.0)
-        for i in range(length)
-    )
-    return Series(values, (at,))
+    values = [rng.gauss(0, noise) for _ in range(length)]
+    changes = ()
+    if scenario in ("rise", "fall"):
+        offset = shift if scenario == "rise" else -shift
+        for i in range(at, length):
+            values[i] += offset
+        changes = (at,)
+    elif scenario == "spike":
+        values[at] += shift
+    return Series(tuple(values), changes)

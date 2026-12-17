@@ -20,3 +20,14 @@ class SignalTests(unittest.TestCase):
         for params in ({"at": 0}, {"at": 200}, {"noise": -1}, {"shift": 0}):
             with self.assertRaises(ValueError):
                 simulate(42, **params)
+
+    def test_controls_have_no_persistent_change(self):
+        for scenario, expected, changes in (
+            ("fall", (0, 0, -2, -2), (2,)),
+            ("spike", (0, 0, 2, 0), ()),
+            ("stable", (0, 0, 0, 0), ()),
+        ):
+            series = simulate(1, scenario, length=4, at=2, noise=0)
+            self.assertEqual((series.values, series.changes), (expected, changes))
+        with self.assertRaises(ValueError):
+            simulate(1, "other")
