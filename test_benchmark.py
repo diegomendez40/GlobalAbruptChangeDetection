@@ -42,3 +42,20 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, "")
         self.assertIn("threshold", result.stderr)
+
+    def test_noiseless_end_to_end(self):
+        command = [
+            sys.executable, "benchmark.py", "--seed", "11", "--runs", "2",
+            "--noise", "0", "--window", "10", "--thresholds", "1",
+        ]
+        output = subprocess.check_output(command, text=True)
+        self.assertEqual(output, subprocess.check_output(command, text=True))
+        rows = list(csv.DictReader(io.StringIO(output)))
+        self.assertEqual([row["scenario"] for row in rows], ["rise", "fall", "stable", "spike"])
+        for row in rows:
+            step = row["scenario"] in ("rise", "fall")
+            self.assertEqual(row["seed"], "11")
+            self.assertEqual(row["detections"], "2" if step else "0")
+            self.assertEqual(row["mean_delay"], "4.0" if step else "")
+            self.assertEqual(row["false_alarms"], "0")
+            self.assertEqual(row["missed"], "0")
